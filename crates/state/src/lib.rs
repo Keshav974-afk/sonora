@@ -134,8 +134,9 @@ pub use seeking::{Place, Scrub};
 pub use session::{ProviderInfo, Session, SessionEvent, SessionState, Source};
 pub use settings::{
     AccountIcon, AppSettings, ConnectName, DiscordBadge, DiscordDisplay, DiscordName, FilterValue,
-    FullscreenControlsAutohide, PageWidth, PlayerBarIsland, PlayerBarLayout, Reloaded, SYSTEM_FONT,
-    SeekBarStyle, SideTab, ThemeFamily, ThemeOffer, ThemeVariant, VisualizerScreens,
+    DynamicIslandAnchor, DynamicIslandPlace, DynamicIslandSize, FullscreenControlsAutohide,
+    PageWidth, PlayerBarIsland, PlayerBarLayout, Reloaded, SYSTEM_FONT, SeekBarStyle, SideTab,
+    ThemeFamily, ThemeOffer, ThemeVariant, VisualizerScreens,
     equalizer_profile_label, mini_player_placement, remember_mini_player, remember_window,
     window_placement,
 };

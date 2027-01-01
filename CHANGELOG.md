@@ -14,12 +14,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - Keep the expanded Dynamic Island readable over the page.
+- Leave the Playing label and Stats button off the Dynamic Island.
 - Line the Stats range tabs up with the rest of the page.
 
 ### Added
 
 - See listening stats for the week, the month or every kept play.
 - Follow the song playing from a Dynamic Island under the title bar.
+- Float the Dynamic Island on the desktop and drag it anywhere.
+- Choose the Dynamic Island place, position, size and details.
 - Open Stats from the sidebar, Recents, Home and a shortcut.
 - Sort songs by release year in libraries, playlists and albums.
 - Sort playlists randomly or by Date liked, and blends by Date added.

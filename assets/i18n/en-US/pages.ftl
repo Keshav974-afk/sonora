@@ -41,9 +41,8 @@ stats-home-title = This week
 stats-home-open = See stats
 island-label = Now playing, { $title }
 island-toggle = Show or hide playback controls
-island-playing = Playing
-island-paused = Paused
 island-today = { $time } today
+island-window-title = Now playing
 home-stats-empty = Play something to start a listening streak.
 
 members-title = Members

@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use gpui::{AnyView, Context, Entity, MouseButton, NavigationDirection, Render, Task};
 use gpui::{App, Font, FontFallbacks, SharedString, StyleRefinement, font, prelude::*};
-use gpui::{Pixels, Window, deferred, div, px};
+use gpui::{Pixels, Window, deferred, div};
 use input::{
     CloseWindow, MinimizeWindow, NavigateBack, NavigateForward, OpenAlbums, OpenArtists,
     OpenFilter, OpenHistory, OpenHome, OpenPlaylists, OpenRadio, OpenSearch, OpenSettings,
@@ -274,6 +274,8 @@ impl Root {
         cx: &mut Context<Self>,
     ) -> Self {
         window.replay_root();
+        let island_settings = Sonora::global(cx).settings.clone();
+        cx.observe(&island_settings, |_, _, cx| cx.notify()).detach();
         cx.observe(&session, |this, session, cx| {
             if matches!(session.read(cx).state(), SessionState::SignedOut) {
                 this.navigation_transition = None;
@@ -2029,19 +2031,11 @@ impl Render for Root {
             )
             .when(!show_sign_in, |this| this.child(shell))
             .when(
-                !show_sign_in && matches!(self.view, RootView::Workspace),
-                |this| {
-                    this.child(
-                        div()
-                            .absolute()
-                            .top(ui::snapped(theme.metrics.title_bar, window) + px(8.))
-                            .left_0()
-                            .right_0()
-                            .flex()
-                            .justify_center()
-                            .child(self.island.clone()),
-                    )
-                },
+                !show_sign_in
+                    && matches!(self.view, RootView::Workspace)
+                    && Sonora::global(cx).settings.read(cx).dynamic_island_place()
+                        == state::DynamicIslandPlace::Window,
+                |this| this.child(self.island.clone()),
             );
         // A closed menu or dialog fades out here, over everything else in the window.
         let root = root.child(ui::lingers());

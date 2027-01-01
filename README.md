@@ -34,7 +34,7 @@ Use the toolchain in `rust-toolchain.toml`. On Linux, build with g++:
 CXX=g++ cargo run --locked --package sonora
 ```
 
-Open Stats from the sidebar or with Ctrl+Shift+H. The Dynamic Island sits under the title bar while a song is playing, and Settings → Player bar can turn it off.
+Open Stats from the sidebar or with Ctrl+Shift+H. The Dynamic Island floats on the desktop while a song is playing. Drag it anywhere, and use Settings → Player bar to place it, resize it, or turn it off.
 </div>
 
 <div align="center">

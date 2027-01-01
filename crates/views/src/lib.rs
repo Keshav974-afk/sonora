@@ -8,6 +8,7 @@ mod shells;
 pub use chrome::ToastStack;
 #[cfg(target_os = "macos")]
 pub use chrome::traffic_lights;
+pub use chrome::IslandWindow;
 pub use mini_player::MiniPlayer;
 pub use root::Root;
 use screens::artist::ArtistView;
