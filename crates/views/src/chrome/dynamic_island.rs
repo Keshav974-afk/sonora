@@ -17,6 +17,7 @@ use ui::{
     clock, mix, runtime, smoothstep, tabular,
 };
 
+use super::island_window::Desktop;
 use crate::root::ui_font;
 
 /// How far the pointer must move before a press becomes a drag.
@@ -28,7 +29,7 @@ const REST: f32 = 0.001;
 pub struct DynamicIsland {
     playback: Entity<Playback>,
     history: Entity<History>,
-    desktop: bool,
+    desktop: Option<Desktop>,
     open: bool,
     prefer_open: bool,
     /// The header, silhouette, controls and desktop bounds all follow this one spring.
@@ -70,14 +71,14 @@ impl DynamicIsland {
     }
 
     pub(crate) fn new(cx: &mut Context<Self>) -> Self {
-        Self::build(false, cx)
+        Self::build(None, cx)
     }
 
-    pub(crate) fn desktop(cx: &mut Context<Self>) -> Self {
-        Self::build(true, cx)
+    pub(super) fn desktop(desktop: Desktop, cx: &mut Context<Self>) -> Self {
+        Self::build(Some(desktop), cx)
     }
 
-    fn build(desktop: bool, cx: &mut Context<Self>) -> Self {
+    fn build(desktop: Option<Desktop>, cx: &mut Context<Self>) -> Self {
         let playback = Sonora::global(cx).playback.clone();
         let history = Sonora::global(cx).history.clone();
         let settings = Sonora::global(cx).settings.clone();
@@ -153,7 +154,7 @@ impl DynamicIsland {
             return;
         }
         drag.moved = true;
-        if self.desktop {
+        if self.desktop.is_some() {
             // Mouse events are local to the moving window; only apply the remaining delta.
             let bounds = window.bounds();
             // The mouse may be released before the compositor confirms the move.
@@ -181,7 +182,7 @@ impl DynamicIsland {
             return;
         };
         if drag.moved {
-            if self.desktop {
+            if self.desktop.is_some() {
                 let origin = drag.origin;
                 let settings = Sonora::global(cx).settings.clone();
                 settings.update(cx, |settings, cx| {
@@ -199,7 +200,8 @@ impl Render for DynamicIsland {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let settings = Sonora::global(cx).settings.read(cx);
         if !settings.dynamic_island()
-            || self.desktop != (settings.dynamic_island_place() == DynamicIslandPlace::Desktop)
+            || self.desktop.is_some()
+                != (settings.dynamic_island_place() == DynamicIslandPlace::Desktop)
         {
             return div().into_any_element();
         }
@@ -234,9 +236,16 @@ impl Render for DynamicIsland {
             .get_or_insert_with(|| Sprung::at(width))
             .follow(width, Springs::RESIZE, REST, window, cx));
         let slot = layout.size(expansion);
-        let origin = match self.desktop {
-            true => super::island_window::fit(slot, self.dragging(), window, cx),
-            false => in_window_origin(
+        let radius = tween(
+            layout.compact_height() / 2.,
+            layout.open_cover * 0.25 + layout.open_inset,
+            expansion,
+        );
+        let dragging = self.dragging();
+        let native_clip = cfg!(windows) && self.desktop.is_some();
+        let origin = match &mut self.desktop {
+            Some(desktop) => desktop.fit(slot, radius, dragging, window, cx),
+            None => in_window_origin(
                 settings.dynamic_island_anchor(),
                 settings.dynamic_island_spot(),
                 slot,
@@ -247,12 +256,6 @@ impl Render for DynamicIsland {
         let name = t!("island-label", title = &title);
         let side = tween(layout.cover, layout.open_cover, expansion);
         let inset = tween(layout.inset, layout.open_inset, expansion);
-        let radius = tween(
-            layout.compact_height() / 2.,
-            layout.open_cover * 0.25 + layout.open_inset,
-            expansion,
-        );
-        let dragging = self.dragging();
 
         let header = div()
             .flex()
@@ -336,14 +339,18 @@ impl Render for DynamicIsland {
                     .pt(inset - EDGE)
                     .pl(inset - EDGE)
                     .pr(layout.trail - EDGE)
-                    .smooth(radius)
+                    // The native region uses circular arcs, not smoothed corners.
+                    .when_else(
+                        native_clip,
+                        |this| this.rounded(radius),
+                        |this| this.smooth(radius).shadow_md(),
+                    )
                     .bg(Hsla {
                         a: 1.,
                         ..theme.popover
                     })
                     .border(EDGE)
                     .border_color(theme.cover_outline())
-                    .shadow_md()
                     .occlude()
                     .cursor_pointer()
                     .when(dragging, |this| this.cursor_grabbing())

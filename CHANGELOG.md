@@ -14,6 +14,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Remove the rectangle behind the desktop Dynamic Island on Windows.
 - Keep the expanded Dynamic Island readable over the page.
 - Leave the Playing label and Stats button off the Dynamic Island.
 - Line the Stats range tabs up with the rest of the page.

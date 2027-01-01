@@ -6,6 +6,9 @@ use state::{DynamicIslandPlace, Sonora};
 use ui::ActiveTheme as _;
 use views::IslandWindow;
 
+#[cfg(windows)]
+mod clip;
+
 /// Reserves the island until GPUI publishes its handle in `cx.windows()` or the open fails.
 struct Opening;
 
@@ -86,7 +89,12 @@ fn open(cx: &mut App) {
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
             display_id: display.map(|display| display.id()),
-            window_background: WindowBackgroundAppearance::Transparent,
+            // GPUI's transparent Windows background enables a rectangular accent behind the
+            // swap chain. The native region already cuts out everything outside the island.
+            window_background: match cfg!(windows) {
+                true => WindowBackgroundAppearance::Opaque,
+                false => WindowBackgroundAppearance::Transparent,
+            },
             kind: WindowKind::PopUp,
             focus: false,
             is_movable: true,
@@ -101,6 +109,13 @@ fn open(cx: &mut App) {
         |window, cx| {
             window.set_window_title(&i18n::t!("island-window-title"));
             window.set_rem_size(cx.theme().font_size);
+            #[cfg(windows)]
+            {
+                window.set_zoom(Sonora::global(cx).settings.read(cx).interface_scale(), cx);
+                let clip = clip::new(window);
+                cx.new(|cx| IslandWindow::new(cx, clip))
+            }
+            #[cfg(not(windows))]
             cx.new(IslandWindow::new)
         },
     );
