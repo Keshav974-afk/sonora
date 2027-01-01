@@ -11,6 +11,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Float the player bar as an island whenever the window has room for it.
 
+### Fixed
+
+- Keep the expanded Dynamic Island readable over the page.
+- Line the Stats range tabs up with the rest of the page.
+
 ### Added
 
 - See listening stats for the week, the month or every kept play.

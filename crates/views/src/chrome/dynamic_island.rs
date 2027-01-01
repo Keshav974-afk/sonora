@@ -89,7 +89,7 @@ impl Render for DynamicIsland {
                         this.rounded(theme.radius).px_3().py_2().w(px(360.))
                     })
                     .when(!open, |this| this.max_w(px(320.)))
-                    .glass(cx)
+                    .popover_surface(cx)
                     .shadow_lg()
                     .cursor_pointer()
                     .on_click(cx.listener(|this, _, _, cx| {

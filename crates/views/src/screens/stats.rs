@@ -128,9 +128,16 @@ impl Render for StatsView {
                 .child(Label::new(t!("stats-kept")).text_color(theme.muted_foreground))
                 .into_any_element(),
         };
-        let body = div().flex().flex_col().gap_6().child(ranges).child(figures);
+        // The column would stretch the range bar to the full page width.
+        let body = div()
+            .flex()
+            .flex_col()
+            .gap_6()
+            .child(div().flex().child(ranges))
+            .child(figures);
 
         let page = Page::new("stats-page", &self.scrollbar)
+            .side(inset)
             .pt(inset)
             .pb(inset)
             .sticky_header(
