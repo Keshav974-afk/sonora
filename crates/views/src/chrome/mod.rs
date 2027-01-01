@@ -2,6 +2,7 @@ mod aside;
 pub(crate) mod comments;
 mod downloads;
 mod dynamic_island;
+mod island_seek;
 mod island_window;
 pub(crate) mod jam;
 pub(crate) mod members;

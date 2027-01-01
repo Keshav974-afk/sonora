@@ -1,10 +1,15 @@
 use gpui::{
-    App, AppContext as _, Bounds, TitlebarOptions, WindowBackgroundAppearance, WindowBounds,
-    WindowDecorations, WindowKind, WindowOptions, point, px,
+    App, AppContext as _, Bounds, DEFAULT_WINDOW_SIZE, Global, WindowBackgroundAppearance,
+    WindowBounds, WindowDecorations, WindowKind, WindowOptions,
 };
-use state::{DynamicIslandAnchor, DynamicIslandPlace, Sonora};
+use state::{DynamicIslandPlace, Sonora};
 use ui::ActiveTheme as _;
 use views::IslandWindow;
+
+/// Reserves the island until GPUI publishes its handle in `cx.windows()` or the open fails.
+struct Opening;
+
+impl Global for Opening {}
 
 /// Keeps the desktop Dynamic Island open while a song is playing and the island is set to float
 /// on the desktop.
@@ -26,19 +31,20 @@ pub fn close(cx: &mut App) {
     }
 }
 
+/// Reconcile the desktop window with playback, settings and the remaining host windows.
 pub fn sync(cx: &mut App) {
-    if wanted(cx) {
-        if island_windows(cx).is_empty() {
-            open(cx);
-        }
-    } else if !island_windows(cx).is_empty() {
+    if !wanted(cx) {
         close(cx);
+    } else if !cx.has_global::<Opening>() && island_windows(cx).is_empty() {
+        cx.set_global(Opening);
+        open(cx);
     }
 }
 
 fn wanted(cx: &App) -> bool {
     let settings = Sonora::global(cx).settings.read(cx);
-    if !settings.dynamic_island() || settings.dynamic_island_place() != DynamicIslandPlace::Desktop {
+    if !settings.dynamic_island() || settings.dynamic_island_place() != DynamicIslandPlace::Desktop
+    {
         return false;
     }
     if Sonora::global(cx).playback.read(cx).track().is_none() {
@@ -67,23 +73,15 @@ fn island_windows(cx: &App) -> Vec<gpui::AnyWindowHandle> {
 }
 
 fn open(cx: &mut App) {
-    let display = cx.primary_display();
-    let settings = Sonora::global(cx).settings.read(cx);
-    let size = gpui::size(
-        px(settings.dynamic_island_size().compact_width() + 32.),
-        px(settings.dynamic_island_size().cover() + 52.),
-    );
+    let display = cx
+        .primary_display()
+        .or_else(|| cx.active_display())
+        .or_else(|| cx.displays().into_iter().next());
     let area = display
         .as_ref()
         .map(|display| display.visible_bounds())
-        .unwrap_or_else(|| Bounds::centered(None, size, cx));
-    let bounds = place(
-        settings.dynamic_island_anchor(),
-        settings.dynamic_island_spot(),
-        size,
-        area,
-    );
-    let font = cx.theme().font_size;
+        .unwrap_or_else(|| Bounds::new(Default::default(), DEFAULT_WINDOW_SIZE));
+    let bounds = IslandWindow::initial_bounds(area, cx);
     let opened = cx.open_window(
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -92,58 +90,31 @@ fn open(cx: &mut App) {
             kind: WindowKind::PopUp,
             focus: false,
             is_movable: true,
+            app_owns_titlebar_drag: true,
             is_resizable: false,
             is_minimizable: false,
-            titlebar: Some(TitlebarOptions {
-                title: Some(i18n::t!("island-window-title")),
-                appears_transparent: true,
-                traffic_light_position: Some(point(px(-80.), px(0.))),
-            }),
+            titlebar: None,
             window_decorations: Some(WindowDecorations::Client),
-            window_min_size: Some(size),
             app_id: Some(crate::assets::app_id().into()),
             ..Default::default()
         },
-        move |window, cx| {
-            window.set_rem_size(font);
+        |window, cx| {
+            window.set_window_title(&i18n::t!("island-window-title"));
+            window.set_rem_size(cx.theme().font_size);
             cx.new(IslandWindow::new)
         },
     );
-    cx.spawn(async move |_| {
-        if let Err(error) = opened.await {
-            log::error!("window: cannot open the Dynamic Island: {error:#}");
-        }
+    cx.spawn(async move |cx| {
+        let result = opened.await;
+        cx.try_update(|cx| {
+            cx.remove_global::<Opening>();
+            // Playback or placement may have changed while the window was opening.
+            match result {
+                Ok(_) => sync(cx),
+                Err(error) => log::error!("window: cannot open the Dynamic Island: {error:#}"),
+            }
+        })
+        .ok();
     })
     .detach();
-}
-
-fn place(
-    anchor: DynamicIslandAnchor,
-    spot: Option<(f32, f32)>,
-    size: gpui::Size<gpui::Pixels>,
-    area: Bounds<gpui::Pixels>,
-) -> Bounds<gpui::Pixels> {
-    let margin = px(12.);
-    let max_x = (area.right() - size.width).max(area.origin.x);
-    let max_y = (area.bottom() - size.height).max(area.origin.y);
-    let origin = match (anchor, spot) {
-        (DynamicIslandAnchor::Free, Some((x, y))) => point(px(x), px(y)),
-        (DynamicIslandAnchor::TopLeft, _) => point(area.origin.x + margin, area.origin.y + margin),
-        (DynamicIslandAnchor::TopRight, _) => point(max_x - margin, area.origin.y + margin),
-        (DynamicIslandAnchor::Bottom, _) => point(
-            area.origin.x + (area.size.width - size.width) / 2.,
-            max_y - margin,
-        ),
-        _ => point(
-            area.origin.x + (area.size.width - size.width) / 2.,
-            area.origin.y + margin,
-        ),
-    };
-    Bounds {
-        origin: point(
-            origin.x.clamp(area.origin.x, max_x),
-            origin.y.clamp(area.origin.y, max_y),
-        ),
-        size,
-    }
 }

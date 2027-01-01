@@ -9,6 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Expand the redesigned Dynamic Island smoothly and drag to seek.
 - Float the player bar as an island whenever the window has room for it.
 
 ### Fixed

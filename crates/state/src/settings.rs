@@ -1049,30 +1049,39 @@ impl DynamicIslandSize {
         }
     }
 
-    /// Cover art side, in pixels.
+    /// Cover art side while the island is collapsed, in pixels.
     pub fn cover(self) -> f32 {
         match self {
-            Self::Small => 22.,
-            Self::Medium => 28.,
-            Self::Large => 36.,
+            Self::Small => 28.,
+            Self::Medium => 36.,
+            Self::Large => 44.,
         }
     }
 
-    /// Widest the collapsed capsule grows, in pixels.
+    /// Cover art side while the island is open, in pixels.
+    pub fn open_cover(self) -> f32 {
+        match self {
+            Self::Small => 40.,
+            Self::Medium => 48.,
+            Self::Large => 56.,
+        }
+    }
+
+    /// Maximum width of the collapsed capsule. Short titles take less room.
     pub fn compact_width(self) -> f32 {
         match self {
-            Self::Small => 260.,
-            Self::Medium => 320.,
-            Self::Large => 380.,
+            Self::Small => 256.,
+            Self::Medium => 296.,
+            Self::Large => 336.,
         }
     }
 
     /// Width of the opened capsule, in pixels.
     pub fn open_width(self) -> f32 {
         match self {
-            Self::Small => 300.,
-            Self::Medium => 360.,
-            Self::Large => 420.,
+            Self::Small => 292.,
+            Self::Medium => 328.,
+            Self::Large => 368.,
         }
     }
 }
@@ -2445,9 +2454,9 @@ impl AppSettings {
 
     /// The spot a dragged Dynamic Island was left, if it has been dragged.
     pub fn dynamic_island_spot(&self) -> Option<(f32, f32)> {
-        self.state.island.and_then(|[x, y]| {
-            (x.is_finite() && y.is_finite()).then_some((x, y))
-        })
+        self.state
+            .island
+            .and_then(|[x, y]| (x.is_finite() && y.is_finite()).then_some((x, y)))
     }
 
     /// Whether the listener asked for a see-through player bar. What the bar does is
